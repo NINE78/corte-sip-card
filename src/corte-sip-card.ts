@@ -616,7 +616,7 @@ export class CorteSipCard extends LitElement {
   }
 
   protected render(): TemplateResult {
-    const cardName = this._config?.name || 'SIP Call';
+    // const cardName = this._config?.name || 'SIP Call';
 
     if (!this._sipCore) {
       if (this._isInitializing) {
@@ -641,7 +641,7 @@ export class CorteSipCard extends LitElement {
     }
 
     return html`
-      <ha-card .header=${cardName}>
+      <ha-card>
         ${this._cameraCard
           ? html`<div
               id="camera-card-container"
