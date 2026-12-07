@@ -366,6 +366,19 @@ export class CorteSipCard extends LitElement {
     this._attachUaListeners();
   }
 
+  /**
+   * SIP Core's `registered` getter calls `ua.isRegistered()` directly, so it throws while
+   * SIP Core is still initialising (or failed to initialise) and `ua` does not exist yet.
+   */
+  private _isRegistered(core?: SipCore): boolean {
+    if (!core?.ua) return false;
+    try {
+      return core.registered;
+    } catch {
+      return false;
+    }
+  }
+
   private _checkAndReregister(): void {
     const core = this._sipCore ?? window.sipCore;
     if (!core || this._isReconnecting) return;
@@ -378,7 +391,7 @@ export class CorteSipCard extends LitElement {
     )
       return;
 
-    if (!core.registered && core.ua) {
+    if (core.ua && !this._isRegistered(core)) {
       this._isReconnecting = true;
       this._restartUA(core).then(() => {
         // Guard stays up long enough for JsSIP to complete registration
@@ -550,7 +563,7 @@ export class CorteSipCard extends LitElement {
     this._callError = undefined;
 
     // Check registration status
-    if (!this._sipCore.registered) {
+    if (!this._isRegistered(this._sipCore)) {
       this._callError = 'Attempting to register with SIP server...';
       this.requestUpdate();
       this._reconnectThenCall(number);
@@ -585,11 +598,12 @@ export class CorteSipCard extends LitElement {
       let attempts = 0;
       const poll = window.setInterval(() => {
         attempts++;
-        if (this._sipCore?.registered) {
+        const current = this._sipCore;
+        if (current && this._isRegistered(current)) {
           clearInterval(poll);
           this._callError = undefined;
           try {
-            this._sipCore.startCall(number);
+            current.startCall(number);
           } catch (err) {
             this._callError = `Failed to start call: ${
               err instanceof Error ? err.message : 'Unknown error'
@@ -730,7 +744,7 @@ export class CorteSipCard extends LitElement {
   }
 
   private _renderIdle(): TemplateResult {
-    const registered = this._sipCore?.registered ?? false;
+    const registered = this._isRegistered(this._sipCore);
     const connecting = this._isConnecting;
 
     return html`
